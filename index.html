@@ -2,423 +2,381 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>密碼破解器 - 全域 Minimax（最少步數）</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>密碼破解器 · 全域 Minimax（RWD/行動友善）</title>
 <style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;padding:20px;color:#333}
-  .container{max-width:900px;margin:0 auto;background:rgba(255,255,255,.95);border-radius:20px;padding:30px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
-  .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
-  .title-section{flex:1}
-  h1{color:#764ba2;font-size:2.5em;margin-bottom:5px}
-  .subtitle{color:#666;font-size:.9em}
-  .control-buttons{display:flex;gap:10px}
-  .reset-btn,.debug-btn{padding:12px 20px;color:#fff;border:none;border-radius:10px;font-size:1em;font-weight:600;cursor:pointer;transition:.3s;white-space:nowrap}
-  .reset-btn{background:linear-gradient(135deg,#f093fb 0%,#f5576c 100%)}
-  .debug-btn{background:linear-gradient(135deg,#4facfe 0%,#00f2fe 100%)}
-  .reset-btn:hover,.debug-btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.2)}
-  .current-guess{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;padding:30px;border-radius:15px;text-align:center;margin-bottom:30px;box-shadow:0 10px 30px rgba(118,75,162,.3)}
-  .current-guess h2{font-size:1.2em;margin-bottom:10px;opacity:.9}
-  .guess-number{font-size:4em;font-weight:bold;letter-spacing:20px;margin-right:-20px}
-  .input-instruction{background:#fff3cd;border:2px solid #ffc107;color:#856404;padding:15px;border-radius:10px;margin-bottom:20px;text-align:center;font-size:1.1em;animation:pulse 2s infinite}
-  @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.01)}100%{transform:scale(1)}}
-  .input-display{background:#f8f9fa;padding:20px;border-radius:10px;margin-bottom:30px;display:flex;justify-content:center;align-items:center;gap:30px}
-  .input-item{text-align:center}
-  .input-label{font-size:.9em;color:#6c757d;margin-bottom:5px}
-  .input-value{font-size:3em;font-weight:bold;color:#764ba2;width:80px;height:80px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
-  .waiting{color:#ccc}
-  .error-message{background:#f8d7da;border:2px solid #dc3545;color:#721c24;padding:15px;border-radius:10px;margin-bottom:20px;display:none}
-  .debug-panel{background:#e7f3ff;border:2px solid #4facfe;padding:15px;border-radius:10px;margin-bottom:20px;display:none}
-  .debug-panel h3{color:#0066cc;margin-bottom:10px}
-  .debug-info{font-family:monospace;font-size:.9em;line-height:1.6}
-  .history{margin-bottom:30px}
-  .history h3{color:#495057;margin-bottom:15px;font-size:1.3em}
-  .history-table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.1)}
-  .history-table th{background:#764ba2;color:#fff;padding:12px;text-align:center;font-weight:600}
-  .history-table td{padding:10px;text-align:center;border-bottom:1px solid #e9ecef}
-  .history-table tr:last-child td{border-bottom:none}
-  .history-table tr:hover{background:#f8f9fa}
-  .candidates{background:#f8f9fa;padding:20px;border-radius:10px;margin-bottom:20px}
-  .candidates h3{color:#495057;margin-bottom:10px;font-size:1.3em}
-  .candidate-count{font-size:1.5em;color:#764ba2;font-weight:bold;margin-bottom:15px}
-  .candidate-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
-  .candidate-item{background:#fff;padding:8px;text-align:center;border-radius:5px;font-family:monospace;font-size:1.1em;border:1px solid #dee2e6;transition:.2s}
-  .candidate-item:hover{background:#667eea;color:#fff;transform:scale(1.05)}
-  .candidate-item.target{background:#28a745;color:#fff;font-weight:bold}
-  .success-message{background:linear-gradient(135deg,#84fab0 0%,#8fd3f4 100%);color:#1a5f3f;padding:20px;border-radius:10px;text-align:center;font-size:1.3em;font-weight:bold;margin-bottom:20px;animation:successPulse 2s infinite}
-  @keyframes successPulse{0%{transform:scale(1)}50%{transform:scale(1.02)}100%{transform:scale(1)}}
-  .shortcuts{position:fixed;bottom:20px;right:20px;background:rgba(255,255,255,.95);padding:15px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.2);font-size:.85em;color:#666}
-  .shortcuts h4{margin-bottom:8px;color:#764ba2}
-  .shortcuts div{margin:3px 0}
-  .shortcuts kbd{background:#f4f4f4;padding:2px 6px;border-radius:3px;border:1px solid #ccc;font-family:monospace}
+  :root{
+    --bg1:#0f172a; --bg2:#111827;
+    --card:#0b1220; --ink:#e5e7eb; --muted:#9aa4b2;
+    --accent:#60a5fa; --accent2:#a78bfa;
+    --ok:#34d399; --err:#f87171; --warn:#f59e0b;
+    --ring:rgba(96,165,250,.28);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Inter,Roboto,'Noto Sans TC',sans-serif;
+    color:var(--ink);
+    background: radial-gradient(1200px 600px at 20% -10%, #1f2937 0%, transparent 60%),
+                radial-gradient(1000px 600px at 110% 0%, #1e293b 0%, transparent 60%),
+                linear-gradient(180deg, var(--bg1), var(--bg2));
+  }
+
+  .wrap{max-width:1080px; margin:0 auto; padding:16px 16px calc(120px + env(safe-area-inset-bottom))}
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px;
+  }
+  .brand h1{margin:0; font-size:clamp(18px,3.8vw,26px); letter-spacing:.01em}
+  .brand .sub{color:var(--muted); font-size:12px}
+  .actions{display:flex; gap:8px; flex-wrap:wrap}
+  .btn{appearance:none; border:1px solid #1f2937; background:#0a0f1a; color:var(--ink);
+       padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:700}
+  .btn:hover{border-color:#334155; box-shadow:0 0 0 4px var(--ring)}
+  .btn.accent{background:linear-gradient(135deg, #60a5fa, #a78bfa); border-color:transparent; color:#0b1220}
+  .btn.accent:hover{box-shadow:0 0 0 6px rgba(96,165,250,.18)}
+
+  .current{
+    position:sticky; top:8px; z-index:6;
+    background:linear-gradient(135deg, rgba(96,165,250,.2), rgba(167,139,250,.2));
+    border:1px solid rgba(148,163,184,.25);
+    border-radius:16px; padding:14px; margin-bottom:12px; backdrop-filter: blur(6px);
+  }
+  .current h2{margin:0; font-size:12px; color:var(--muted)}
+  .big{font: 900 clamp(32px,10vw,56px)/1 ui-monospace,Menlo,Consolas,monospace; letter-spacing:.18em; margin-top:4px}
+
+  .grid{display:grid; grid-template-columns:1.1fr .9fr; gap:12px}
+  @media (max-width:860px){ .grid{grid-template-columns:1fr} }
+
+  .card{
+    background:var(--card); border:1px solid #1f2937; border-radius:16px; padding:14px;
+    box-shadow:0 12px 40px rgba(0,0,0,.3);
+  }
+  .h{margin:4px 0 8px; color:var(--muted); font-size:13px; letter-spacing:.02em}
+
+  table{width:100%; border-collapse:separate; border-spacing:0 8px}
+  thead th{font-size:12px; color:var(--muted); text-align:center; padding:8px}
+  tbody tr{background:#0a1220; border:1px solid #1e293b}
+  tbody td{padding:10px 8px; text-align:center}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:800; letter-spacing:.06em}
+
+  .count{font: 900 24px/1 ui-monospace,Menlo,Consolas,monospace; color:var(--accent)}
+  .candlist{display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-top:8px}
+  @media (max-width:640px){ .candlist{grid-template-columns:repeat(4,1fr)} }
+  .chip{padding:8px 0; text-align:center; border:1px solid #263445; border-radius:10px; background:#0a0f1a; font-weight:800}
+
+  .alert{display:none; margin:8px 0; padding:10px 12px; border-radius:12px; font-size:13px}
+  .alert.ok{display:block; background:rgba(52,211,153,.12); border:1px solid rgba(52,211,153,.35); color:#a7f3d0}
+  .alert.err{display:block; background:rgba(248,113,113,.12); border:1px solid rgba(248,113,113,.35); color:#fecaca}
+  .alert.info{display:block; background:rgba(96,165,250,.12); border:1px solid rgba(96,165,250,.35); color:#c7d2fe}
+
+  /* ==== Mobile 底部輸入 Dock：A/B 一位數，數字鍵常駐 ==== */
+  .dock{
+    position:fixed; left:0; right:0; bottom:0; z-index:999;
+    padding:10px 10px calc(10px + env(safe-area-inset-bottom));
+    transform:translateY(0); will-change:transform;
+  }
+  .dock-inner{
+    max-width:1080px; margin:0 auto; background:#0b1220f2; backdrop-filter: blur(10px) saturate(1.1);
+    border:1px solid #1f2937; border-radius:16px 16px 0 0; padding:10px 12px;
+    display:flex; gap:12px; align-items:center; justify-content:space-between;
+  }
+  .kv{display:flex; gap:10px; align-items:center}
+  .field{width:64px; height:56px; display:flex; align-items:center; justify-content:center;
+         border:2px solid #1f2937; border-radius:12px; background:#000; }
+  .field.invalid{border-color:#7f1d1d; box-shadow:0 0 0 3px rgba(248,113,113,.2) inset}
+  .field input{
+    width:100%; height:100%; border:0; outline:none; background:transparent;
+    color:#fff; text-align:center; font:900 28px/1 ui-monospace,Menlo,Consolas,monospace;
+  }
+  .dock-help{display:flex; flex-direction:column}
+  .hint{font-size:12px; color:var(--muted)}
+  .quick{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px}
+  .qbtn{padding:6px 9px; border-radius:999px; border:1px dashed #36598a; background:#0a1628; color:#93c5fd; font-size:12px; font-weight:800; cursor:pointer}
 </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <div class="title-section">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
         <h1>🔓 密碼破解器</h1>
-        <div class="subtitle">全域 Minimax：每一步都選「最小最壞分支」→ 追求最少步數</div>
+        <div class="sub">全域 Minimax：每一步選最小最壞分支，追求最少步數</div>
       </div>
-      <div class="control-buttons">
-        <button class="debug-btn" onclick="toggleDebug()">🔍 調試模式</button>
-        <button class="reset-btn" onclick="resetGame()">🔄 重新開始 (R)</button>
+      <div class="actions">
+        <button class="btn" id="btnDebug">🔍 調試 (D)</button>
+        <button class="btn accent" id="btnReset">🔄 重新開始 (R)</button>
       </div>
     </div>
 
-    <div id="successMessage" class="success-message" style="display:none;">
-      🎉 成功破解！答案是 <span id="finalAnswer"></span>，共用了 <span id="totalSteps"></span> 步
-    </div>
-
-    <div id="errorMessage" class="error-message">
-      ⚠️ <span id="errorText"></span>
-    </div>
-
-    <div id="debugPanel" class="debug-panel">
-      <h3>🔍 調試信息</h3>
-      <div class="debug-info" id="debugInfo"></div>
-    </div>
-
-    <div class="current-guess">
+    <div class="current">
       <h2>當前建議猜測</h2>
-      <div class="guess-number" id="currentGuess">---</div>
+      <div id="currentGuess" class="big">---</div>
     </div>
 
-    <div class="input-instruction" id="inputInstruction">
-      💡 直接按鍵盤輸入兩位數字（例如：<b>10</b>＝A:1 B:0、<b>00</b>＝A:0 B:0）
+    <div id="msgSuccess" class="alert ok">🎉 成功破解！答案 <b id="finalAnswer"></b>，共 <b id="totalSteps"></b> 步</div>
+    <div id="msgError" class="alert err"><span id="errorText"></span></div>
+    <div id="panelDebug" class="alert info" style="display:none;">
+      <div id="debugInfo" class="mono"></div>
     </div>
 
-    <div class="input-display">
-      <div class="input-item">
-        <div class="input-label">A (位置正確)</div>
-        <div class="input-value" id="displayA"><span class="waiting">?</span></div>
-      </div>
-      <div class="input-item">
-        <div class="input-label">B (數字對位置錯)</div>
-        <div class="input-value" id="displayB"><span class="waiting">?</span></div>
-      </div>
-      <div class="input-item">
-        <div class="input-label">T (總計)</div>
-        <div class="input-value" id="displayT"><span class="waiting">?</span></div>
-      </div>
-    </div>
+    <div class="grid">
+      <section class="card">
+        <div class="h">📊 猜測歷史</div>
+        <table>
+          <thead><tr><th>步數</th><th>猜測</th><th>A</th><th>B</th><th>T</th><th>剩餘候選</th></tr></thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </section>
 
-    <div class="history">
-      <h3>📊 猜測歷史</h3>
-      <table class="history-table">
-        <thead>
-          <tr><th>步數</th><th>猜測</th><th>A</th><th>B</th><th>T</th><th>剩餘候選</th></tr>
-        </thead>
-        <tbody id="historyBody"></tbody>
-      </table>
-    </div>
-
-    <div class="candidates">
-      <h3>🎯 可能的答案</h3>
-      <div class="candidate-count">剩餘 <span id="candidateCount">504</span> 個可能</div>
-      <div class="candidate-list" id="candidateList"></div>
+      <aside class="card">
+        <div class="h">🎯 可能答案</div>
+        <div>剩餘 <span id="candCount" class="count">504</span> 個</div>
+        <div id="candList" class="candlist" aria-live="polite"></div>
+      </aside>
     </div>
   </div>
 
-  <div class="shortcuts">
-    <h4>快速鍵</h4>
-    <div><kbd>0-3</kbd> 輸入 A/B</div>
-    <div><kbd>Backspace</kbd> 清除輸入</div>
-    <div><kbd>D</kbd> 調試模式</div>
-    <div><kbd>R</kbd> 重新開始</div>
+  <!-- Mobile/桌面共用：底部固定的數字輸入區（自動提交，無「➡️」） -->
+  <div class="dock" id="dock">
+    <div class="dock-inner">
+      <div class="kv">
+        <div style="text-align:center">
+          <div class="hint">A（位置對）</div>
+          <div class="field" id="boxA"><input id="inpA" inputmode="numeric" type="tel" maxlength="1" pattern="[0-3]" placeholder="0" aria-label="A 0-3"></div>
+        </div>
+        <div style="text-align:center">
+          <div class="hint">B（數字對位錯）</div>
+          <div class="field" id="boxB"><input id="inpB" inputmode="numeric" type="tel" maxlength="1" pattern="[0-3]" placeholder="0" aria-label="B 0-3"></div>
+        </div>
+      </div>
+      <div class="dock-help">
+        <div class="hint">輸入兩位即自動計算；A+B ≤ 3</div>
+        <div class="quick">
+          <button class="qbtn" data-ab="00">00</button>
+          <button class="qbtn" data-ab="10">10</button>
+          <button class="qbtn" data-ab="01">01</button>
+          <button class="qbtn" data-ab="20">20</button>
+          <button class="qbtn" data-ab="02">02</button>
+          <button class="qbtn" data-ab="11">11</button>
+          <button class="qbtn" data-ab="30">30</button>
+        </div>
+      </div>
+    </div>
   </div>
 
 <script>
 (() => {
-  // ========= 全域資料 =========
-  const ALL_CODES = (() => {
-    const out=[];
-    for(let i=1;i<=9;i++)
-      for(let j=1;j<=9;j++) if(j!==i)
-        for(let k=1;k<=9;k++) if(k!==i && k!==j)
-          out.push([i,j,k]);
-    return out; // 504
-  })();
+  // ===== 全域候選 =====
+  const ALL = (()=>{ const arr=[]; for(let i=1;i<=9;i++)for(let j=1;j<=9;j++)if(j!==i)for(let k=1;k<=9;k++)if(k!==i&&k!==j)arr.push([i,j,k]); return arr; })();
 
-  // ========= 工具 =========
+  // ===== 工具 =====
   const fmt = g => g.join('');
   const same = (a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2];
-
-  function getFeedback(guess, secret){
-    let A=0,B=0;
-    for(let i=0;i<3;i++) if(guess[i]===secret[i]) A++;
-    // B：交集數 - A
-    const sG=new Set(guess), sS=new Set(secret);
-    let inter=0; sG.forEach(v=>{ if(sS.has(v)) inter++; });
-    B = inter - A;
-    return {a:A,b:B};
+  function feedback(guess, secret){
+    let A=0; for(let i=0;i<3;i++) if(guess[i]===secret[i]) A++;
+    const sG=new Set(guess), sS=new Set(secret); let inter=0; sG.forEach(v=>{if(sS.has(v)) inter++;});
+    return {a:A, b: inter-A};
   }
-
-  function filterCandidates(cands, guess, A, B){
-    return cands.filter(code=>{
-      const fb=getFeedback(guess, code);
-      return fb.a===A && fb.b===B;
-    });
+  function filterC(cands, guess, A, B){
+    return cands.filter(cd => { const fb=feedback(guess,cd); return fb.a===A && fb.b===B; });
   }
-
-  // 期望剩餘（等權）→ sum(bucket^2)/N；N常數，可直接比 sumsq
-  function scoreGuessMinimax(guess, cands){
-    const buckets = new Map(); // 'A,B' -> size
-    for(const code of cands){
-      const {a,b}=getFeedback(guess, code);
-      const key=a+','+b;
-      buckets.set(key, (buckets.get(key)||0)+1);
+  function scoreMinimax(guess, cands){
+    const buckets=new Map();
+    for(const cd of cands){
+      const fb=feedback(guess,cd); const key=fb.a+','+fb.b;
+      buckets.set(key,(buckets.get(key)||0)+1);
     }
-    let worst=0, sumsq=0;
-    buckets.forEach(sz=>{
-      if(sz>worst) worst=sz;
-      sumsq += sz*sz;
-    });
+    let worst=0, sumsq=0; buckets.forEach(sz=>{ if(sz>worst) worst=sz; sumsq+=sz*sz; });
     return {worst, sumsq};
   }
-
-  // 全域 minimax（504 手全檢），tie-break：最壞分支→期望剩餘→是否在候選→字典序
-  function getNextGuess(cands){
+  function nextGuess(cands){
     if (cands.length<=2) return cands[0];
-
-    let best=null; // {guess,worst,sumsq,inSet}
-    for(const g of ALL_CODES){
-      const {worst, sumsq} = scoreGuessMinimax(g, cands);
+    let best=null;
+    for(const g of ALL){
+      const {worst,sumsq} = scoreMinimax(g,cands);
       const inSet = cands.some(c=>same(c,g));
-
       if (!best
-          || worst < best.worst
-          || (worst===best.worst && sumsq < best.sumsq)
+          || worst<best.worst
+          || (worst===best.worst && sumsq<best.sumsq)
           || (worst===best.worst && sumsq===best.sumsq && inSet && !best.inSet)
-          || (worst===best.worst && sumsq===best.sumsq && inSet===best.inSet && fmt(g) < fmt(best.guess))
-      ){
-        best = {guess:g, worst, sumsq, inSet};
-      }
+          || (worst===best.worst && sumsq===best.sumsq && inSet===best.inSet && fmt(g)<fmt(best.guess))
+      ) best={guess:g,worst,sumsq,inSet};
     }
     return best.guess;
   }
 
-  // ========= 狀態 =========
-  let candidates = [...ALL_CODES];
-  let currentGuess = getNextGuess(candidates); // 第一手也用全域 minimax
-  let history = []; // {step,guess,a,b,remaining}
-  let stepCount=0;
-  let inputBuf='';
-  let isGameOver=false;
-  let debugMode=false;
-  let debugTarget=null;
+  // ===== 狀態 =====
+  let candidates=[...ALL];
+  let current = nextGuess(candidates); // 第一手也用全域最優
+  let history=[]; // {step,guess,a,b,remaining}
+  let step=0, done=false;
 
-  // ========= DOM =========
-  const elCG = document.getElementById('currentGuess');
-  const elCount = document.getElementById('candidateCount');
-  const elList = document.getElementById('candidateList');
+  // 調試
+  let dbg=false, target=null;
+
+  // ===== DOM =====
+  const elGuess = document.getElementById('currentGuess');
+  const elCandCount = document.getElementById('candCount');
+  const elCandList = document.getElementById('candList');
   const elHist = document.getElementById('historyBody');
-  const elErr = document.getElementById('errorMessage');
+  const elMsgOk = document.getElementById('msgSuccess');
+  const elMsgErr = document.getElementById('msgError');
   const elErrText = document.getElementById('errorText');
-  const elSucc = document.getElementById('successMessage');
   const elAns = document.getElementById('finalAnswer');
   const elSteps = document.getElementById('totalSteps');
-  const elA = document.getElementById('displayA');
-  const elB = document.getElementById('displayB');
-  const elT = document.getElementById('displayT');
-  const elInstr = document.getElementById('inputInstruction');
-  const elDbgPanel = document.getElementById('debugPanel');
-  const elDbgInfo = document.getElementById('debugInfo');
+  const elPanelDebug = document.getElementById('panelDebug');
+  const elDebugInfo = document.getElementById('debugInfo');
 
-  // ========= UI 更新 =========
+  const inpA = document.getElementById('inpA');
+  const inpB = document.getElementById('inpB');
+  const boxA = document.getElementById('boxA');
+  const boxB = document.getElementById('boxB');
+
+  // ===== 渲染 =====
   function render(){
-    elCG.textContent = fmt(currentGuess);
-    elCount.textContent = String(candidates.length);
-
-    // 候選清單（最多 36）
-    elList.innerHTML = '';
-    const show = candidates.slice(0,36);
-    for(const c of show){
-      const div = document.createElement('div');
-      div.className = 'candidate-item' + (debugMode && debugTarget && same(c,debugTarget) ? ' target':'');
-      div.textContent = fmt(c);
-      elList.appendChild(div);
-    }
-    if (candidates.length>36){
-      const more = document.createElement('div');
-      more.className = 'candidate-item';
-      more.textContent = '...';
-      elList.appendChild(more);
-    }
-
-    // 歷史
+    elGuess.textContent = fmt(current);
+    elCandCount.textContent = String(candidates.length);
+    elCandList.innerHTML='';
+    candidates.slice(0,36).forEach(cd=>{
+      const d=document.createElement('div'); d.className='chip'; d.textContent=fmt(cd); elCandList.appendChild(d);
+    });
     elHist.innerHTML = history.map(h=>`
       <tr>
         <td>${h.step}</td>
-        <td><strong>${fmt(h.guess)}</strong></td>
+        <td class="mono">${fmt(h.guess)}</td>
         <td>${h.a}</td>
         <td>${h.b}</td>
         <td>${h.a+h.b}</td>
         <td>${h.remaining}</td>
       </tr>
     `).join('');
-
-    if (debugMode) updateDebugInfo();
+    if (dbg) updateDebug();
   }
 
-  function displayInput(a,b){
-    elA.innerHTML = a;
-    elB.innerHTML = b;
-    elT.innerHTML = a+b;
-  }
-  function clearInputDisplay(){
-    elA.innerHTML = '<span class="waiting">?</span>';
-    elB.innerHTML = '<span class="waiting">?</span>';
-    elT.innerHTML = '<span class="waiting">?</span>';
-  }
-
-  function showError(msg, ms=3000){
+  function showErr(msg, ms=2600){
     elErrText.textContent = msg;
-    elErr.style.display='block';
-    setTimeout(()=>{ elErr.style.display='none'; }, ms);
+    elMsgErr.style.display='block';
+    setTimeout(()=>{ elMsgErr.style.display='none'; }, ms);
   }
 
-  // ========= 調試 =========
-  function toggleDebug(){
-    debugMode = !debugMode;
-    elDbgPanel.style.display = debugMode ? 'block' : 'none';
-    if (debugMode){
-      debugTarget = ALL_CODES[Math.floor(Math.random()*ALL_CODES.length)];
-      updateDebugInfo();
-    }else{
-      debugTarget = null;
-    }
-  }
-  window.toggleDebug = toggleDebug;
+  // ===== 主流程 =====
+  function processAB(a,b){
+    if (done) return;
+    if (a<0||a>3||b<0||b>3||a+b>3){ showErr('A/B 不合法（A+B ≤ 3，皆為 0–3）'); return; }
 
-  function updateDebugInfo(){
-    if (!debugMode || !debugTarget) return;
-    const fb = getFeedback(currentGuess, debugTarget);
-    const inSet = candidates.some(c=>same(c,debugTarget));
-    elDbgInfo.innerHTML = `
-      <strong>目標答案：</strong>${fmt(debugTarget)}<br/>
-      <strong>當前猜測：</strong>${fmt(currentGuess)}<br/>
-      <strong>正確回饋：</strong>A=${fb.a}, B=${fb.b}<br/>
-      <strong>目標是否仍在候選：</strong>${inSet?'✅ 是':'❌ 否'}<br/>
-      <strong>候選數：</strong>${candidates.length}<br/>
-      <strong>已進行步數：</strong>${stepCount}
-    `;
-  }
-
-  // ========= 主流程 =========
-  function processInput(a,b){
-    if (a<0||a>3||b<0||b>3||a+b>3){
-      showError('A + B 不能超過 3，且皆為 0–3 的整數');
-      clearInputDisplay(); return;
-    }
-    displayInput(a,b);
-
-    // 調試校驗
-    if (debugMode && debugTarget){
-      const correct = getFeedback(currentGuess, debugTarget);
-      if (a!==correct.a || b!==correct.b){
-        showError(`調試：輸入與目標不符，正確應為 A=${correct.a}, B=${correct.b}`, 4500);
-      }
-    }
-
-    // 猜中 → 完結
     if (a===3){
-      stepCount++;
-      history.push({step:stepCount, guess:currentGuess.slice(), a,b, remaining:1});
-      elAns.textContent = fmt(currentGuess);
-      elSteps.textContent = stepCount;
-      elSucc.style.display='block';
-      isGameOver=true;
-      render(); return;
+      step++;
+      history.push({step, guess: current.slice(), a, b, remaining:1});
+      elAns.textContent = fmt(current); elSteps.textContent = step; elMsgOk.style.display='block';
+      done=true; render(); return;
     }
 
-    // 正常流程：先過濾候選 → 再記錄歷史（剩餘=過濾後）
-    const prevGuess = currentGuess.slice();
-    const nextCands = filterCandidates(candidates, prevGuess, a, b);
-
-    stepCount++;
-    if (nextCands.length===0){
-      history.push({step:stepCount, guess:prevGuess, a,b, remaining:0});
-      render();
-      showError('沒有任何候選符合這次回饋，可能前面輸入有誤，請重新開始。', 5000);
-      return;
+    const prev=current.slice();
+    const nextC = filterC(candidates, prev, a, b);
+    step++;
+    if (nextC.length===0){
+      history.push({step, guess: prev, a,b, remaining:0});
+      render(); showErr('沒有符合的候選，可能輸入有誤，請重新開始', 4000); return;
     }
-    candidates = nextCands;
-    history.push({step:stepCount, guess:prevGuess, a,b, remaining:candidates.length});
-
-    // 挑下一手：全域 minimax
-    currentGuess = candidates.length===1 ? candidates[0] : getNextGuess(candidates);
-
-    setTimeout(clearInputDisplay, 200);
+    candidates = nextC;
+    history.push({step, guess: prev, a,b, remaining: candidates.length});
+    current = candidates.length===1 ? candidates[0] : nextGuess(candidates);
+    elMsgOk.style.display='none';
     render();
-
-    // 只剩一個候選 → 提示
-    if (candidates.length===1){
-      elInstr.innerHTML = `✨ 只剩最後一個可能：<b>${fmt(candidates[0])}</b>（回饋請輸入 <b>30</b> 完成）`;
-      elInstr.style.background = '#d4edda';
-      elInstr.style.borderColor = '#28a745';
-      elInstr.style.color = '#155724';
-    }else{
-      elInstr.innerHTML = '💡 直接按鍵盤輸入兩位數字（例如：<b>10</b>＝A:1 B:0、<b>00</b>＝A:0 B:0）';
-      elInstr.style.background = '#fff3cd';
-      elInstr.style.borderColor = '#ffc107';
-      elInstr.style.color = '#856404';
-    }
   }
 
+  // ===== 行動輸入（數字鍵常駐） =====
+  function clean01(val){ return val.replace(/[^0-3]/g,'').slice(0,1); }
+  inpA.addEventListener('input', e=>{
+    e.target.value = clean01(e.target.value);
+    boxA.classList.toggle('invalid', e.target.value==='' );
+    if (e.target.value.length===1){ inpB.focus({preventScroll:true}); }
+  });
+  inpB.addEventListener('input', e=>{
+    e.target.value = clean01(e.target.value);
+    boxB.classList.toggle('invalid', e.target.value==='' );
+    const a = inpA.value, b = inpB.value;
+    if (a!=='' && b!==''){
+      const A = +a, B = +b;
+      if (A + B > 3){ showErr('A + B 不得超過 3'); return; }
+      processAB(A,B);
+      // 清空並回到 A，讓數字鍵盤持續
+      inpA.value=''; inpB.value='';
+      boxA.classList.remove('invalid'); boxB.classList.remove('invalid');
+      requestAnimationFrame(()=>inpA.focus({preventScroll:true}));
+    }
+  });
+
+  // 快速按鈕
+  document.querySelectorAll('.qbtn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const [A,B]=btn.dataset.ab.split('').map(Number);
+      processAB(A,B);
+      inpA.value=''; inpB.value=''; requestAnimationFrame(()=>inpA.focus({preventScroll:true}));
+    });
+  });
+
+  // ===== 調試 & 重置 & 熱鍵 =====
+  function updateDebug(){
+    if (!dbg) return;
+    const fb = target ? feedback(current, target) : {a:'?', b:'?'};
+    const inSet = target ? candidates.some(c=>same(c,target)) : false;
+    elDebugInfo.innerHTML = `目標：${target?fmt(target):'—'} | 猜測：${fmt(current)} | 回饋：A=${fb.a} B=${fb.b} | 仍在候選：${inSet?'✅':'—'} | 候選數=${candidates.length} | 步數=${step}`;
+  }
+  function toggleDebug(){
+    dbg=!dbg;
+    document.getElementById('panelDebug').style.display = dbg ? 'block' : 'none';
+    if (dbg){ target = ALL[Math.floor(Math.random()*ALL.length)]; updateDebug(); } else { target=null; }
+  }
   function resetGame(){
-    candidates = [...ALL_CODES];
-    currentGuess = getNextGuess(candidates); // 第一手也用全域最優
-    history = [];
-    stepCount=0; inputBuf=''; isGameOver=false;
-    elSucc.style.display='none';
-    elErr.style.display='none';
-    elInstr.innerHTML = '💡 直接按鍵盤輸入兩位數字（例如：<b>10</b>＝A:1 B:0、<b>00</b>＝A:0 B:0）';
-    elInstr.style.background = '#fff3cd';
-    elInstr.style.borderColor = '#ffc107';
-    elInstr.style.color = '#856404';
-    clearInputDisplay();
+    candidates=[...ALL]; current = nextGuess(candidates);
+    history=[]; step=0; done=false;
+    elMsgOk.style.display='none'; elMsgErr.style.display='none';
     render();
-
-    if (debugMode){
-      debugTarget = ALL_CODES[Math.floor(Math.random()*ALL_CODES.length)];
-      updateDebugInfo();
-    }
+    setTimeout(()=>inpA.focus(), 60);
+    if (dbg){ target = ALL[Math.floor(Math.random()*ALL.length)]; updateDebug(); }
   }
-  window.resetGame = resetGame;
 
-  // ========= 鍵盤輸入 =========
+  document.getElementById('btnDebug').addEventListener('click', toggleDebug);
+  document.getElementById('btnReset').addEventListener('click', resetGame);
+
+  // 全域鍵盤：R 重置、D 調試、數字快速輸入（桌機無需點欄位）
+  let kbuf='';
   document.addEventListener('keydown', (e)=>{
-    // 切換調試
-    if (e.key.toLowerCase()==='d'){ toggleDebug(); return; }
-
-    if (isGameOver && e.key.toLowerCase()!=='r') return;
-    if (e.key.toLowerCase()==='r'){ resetGame(); return; }
-
-    if (e.key==='Backspace'){
-      inputBuf=''; clearInputDisplay();
-      elInstr.innerHTML = '💡 直接按鍵盤輸入兩位數字（例如：<b>10</b>＝A:1 B:0、<b>00</b>＝A:0 B:0）';
-      return;
-    }
-
-    if (e.key>='0' && e.key<='3'){
-      inputBuf += e.key;
-      if (inputBuf.length===1){
-        document.getElementById('displayA').innerHTML = inputBuf[0];
-        document.getElementById('displayB').innerHTML = '<span class="waiting">?</span>';
-        document.getElementById('displayT').innerHTML = '<span class="waiting">?</span>';
-        elInstr.textContent = `已輸入 A=${inputBuf[0]}，請輸入 B`;
-      }
-      if (inputBuf.length===2){
-        const a = +inputBuf[0], b = +inputBuf[1];
-        inputBuf='';
-        processInput(a,b);
+    const k = e.key.toLowerCase();
+    if (k==='r'){ resetGame(); return; }
+    if (k==='d'){ toggleDebug(); return; }
+    if (k==='backspace'){ kbuf=''; inpA.value=''; inpB.value=''; return; }
+    if (/[0-3]/.test(k) && (document.activeElement!==inpA && document.activeElement!==inpB)){
+      kbuf += k;
+      if (kbuf.length===1){ inpA.value=k; inpB.value=''; }
+      if (kbuf.length===2){
+        inpB.value=kbuf[1];
+        const A=+kbuf[0], B=+kbuf[1];
+        if (A+B<=3) processAB(A,B); else showErr('A + B 不得超過 3');
+        kbuf=''; inpA.value=''; inpB.value='';
       }
     }
   });
 
-  // 初始化
+  // 讓 dock 不被鍵盤遮住
+  (function keepDockAboveKeyboard(){
+    const dock=document.getElementById('dock');
+    function onVV(){
+      if (!window.visualViewport) return;
+      const vv=window.visualViewport;
+      const offset = Math.max(0, (window.innerHeight - vv.height - vv.offsetTop));
+      dock.style.transform = `translateY(-${offset}px)`;
+    }
+    if (window.visualViewport){
+      window.visualViewport.addEventListener('resize', onVV);
+      window.visualViewport.addEventListener('scroll', onVV);
+      onVV();
+    }
+  })();
+
+  // 初始
   render();
+  setTimeout(()=>inpA.focus(), 300); // 行動裝置上首次互動後會持續數字鍵
 })();
 </script>
 </body>
